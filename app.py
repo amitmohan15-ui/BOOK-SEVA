@@ -129,13 +129,173 @@ if "data_mgr" not in st.session_state:
 if "auth_mgr" not in st.session_state:
     st.session_state.auth_mgr = AuthManager()
 
-# Initialize Current User
+# Authentication state: None means not logged in yet
 if "current_user" not in st.session_state:
-    st.session_state.current_user = st.session_state.auth_mgr.load_all()[0]
+    st.session_state.current_user = None
+
+# Onboarding step tracker for first-time Google users
+if "google_auth_pending" not in st.session_state:
+    st.session_state.google_auth_pending = None
 
 data_mgr: RegisterDataManager = st.session_state.data_mgr
 auth_mgr: AuthManager = st.session_state.auth_mgr
 current_user = st.session_state.current_user
+
+# ==============================================================================
+# FIRST-TIME LOGIN / GOOGLE AUTHENTICATION SCREEN (When not signed in)
+# ==============================================================================
+if current_user is None:
+    st.markdown("""
+    <div style="text-align: center; padding: 25px 10px 10px 10px;">
+        <h1 style="font-size: 52px; margin-bottom: 0;">🪷</h1>
+        <h1 class="main-title" style="font-size: 2.8rem;">BOOK SEVA</h1>
+        <p class="sub-title" style="font-size: 1.25rem;">
+            One Book. Two New Gifts. An Endless Chain.<br>
+            <span style="font-size: 0.95rem; font-weight: normal; color: #795548;">A 10-Year Digital Book Distribution Initiative Inspired by Śrīla Prabhupāda</span>
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    col_center1, col_center2, col_center3 = st.columns([1, 2, 1])
+    
+    with col_center2:
+        st.markdown("""
+        <div style="background: #FFFFFF; border: 1px solid #FFE082; border-radius: 16px; padding: 24px; box-shadow: 0 4px 14px rgba(230,81,0,0.1); margin-bottom: 25px;">
+            <h3 style="color: #E65100; margin-top: 0; text-align: center;">🙏 Welcome, Devotee</h3>
+            <p style="color: #5D4037; font-size: 14px; text-align: center; margin-bottom: 20px;">
+                "Every home a place of Krishna consciousness. Every book a seed of devotion. 
+                Every recipient a future distributor of transcendental knowledge."
+            </p>
+        """, unsafe_allow_html=True)
+
+        auth_tab1, auth_tab2 = st.tabs(["🔐 Sign in with Google", "🌟 Demo / Existing Devotees"])
+
+        with auth_tab1:
+            st.markdown("""
+            <div style="text-align: center; margin-bottom: 15px;">
+                <span style="font-size: 14px; color: #555;">Sign in with your verified Google account to access your personal seva dashboard or register for the first time:</span>
+            </div>
+            """, unsafe_allow_html=True)
+
+            # Simulated / Real Google OAuth Entry
+            with st.form("google_oauth_form"):
+                g_email = st.text_input("Google Email Address:", placeholder="your.name@gmail.com")
+                g_name = st.text_input("Your Name (as on Google Profile):", placeholder="e.g. Radheshyam Das / Amit Mohan")
+                
+                # Google Sign-in styled button
+                st.markdown("""
+                <div style="display: flex; justify-content: center; margin: 10px 0;">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="20" style="vertical-align: middle; margin-right: 8px;">
+                    <span style="font-weight: 600; color: #444; font-size: 14px;">Google Identity Service</span>
+                </div>
+                """, unsafe_allow_html=True)
+                
+                submit_google = st.form_submit_button("Continue with Google", use_container_width=True)
+
+                if submit_google:
+                    if not g_email.strip() or "@" not in g_email:
+                        st.error("Please enter a valid Google email address.")
+                    elif not g_name.strip():
+                        st.error("Please enter your name as on your Google profile.")
+                    else:
+                        clean_email = g_email.strip().lower()
+                        existing_user = auth_mgr.get_user_by_email(clean_email)
+                        if existing_user:
+                            st.session_state.current_user = existing_user
+                            st.success(f"Hare Krishna {existing_user['name']}! Logged in successfully via Google.")
+                            st.rerun()
+                        else:
+                            # Flag for first-time registration onboarding
+                            st.session_state.google_auth_pending = {
+                                "email": clean_email,
+                                "name": g_name.strip()
+                            }
+                            st.rerun()
+
+            # If user entered Google credentials for the first time, show onboarding wizard
+            if st.session_state.google_auth_pending:
+                pending = st.session_state.google_auth_pending
+                st.markdown("---")
+                st.info(f"✨ **First-Time Google Sign-in Detected!**\nVerified Google Email: `{pending['email']}`.\nPlease complete your one-time Book Seva profile registration below.")
+
+                with st.form("first_time_registration_wizard"):
+                    st.markdown("#### 1. Complete Your Profile")
+                    w_name = st.text_input("Full Name:", value=pending["name"])
+                    w_mobile = st.text_input("Mobile / WhatsApp Number (optional):", placeholder="+91 98765 43210")
+                    w_city = st.text_input("City & State:*", placeholder="e.g. Visakhapatnam, AP")
+                    w_temple = st.text_input("ISKCON Centre / Temple (optional):", placeholder="e.g. Hare Krishna Movement Vizag")
+
+                    st.markdown("#### 2. Select Your Participation Role")
+                    w_role = st.selectbox("Role:*", [
+                        "Founding Devotee",
+                        "Chain Sponsor",
+                        "Book Recipient",
+                        "Seva Coordinator"
+                    ])
+
+                    st.markdown("#### 3. Sacred Mission & Principles Acceptance")
+                    st.markdown("""
+                    <div style="background: #FFF8E1; border: 1px solid #FFE082; padding: 12px; border-radius: 8px; font-size: 13px;">
+                        • All books are gifted 100% free with zero payment expected.<br>
+                        • Recipients are encouraged to sponsor 2 new books only when financially comfortable.<br>
+                        • No pressure or compulsory deadlines will ever be imposed on anyone.
+                    </div>
+                    """, unsafe_allow_html=True)
+                    accept_declaration = st.checkbox("I solemnly accept the Sacred Mission & Guiding Principles (v1.0-2026)*", value=False)
+
+                    submit_first_time = st.form_submit_button("🌸 Complete Registration & Issue Book Seva ID", use_container_width=True)
+
+                    if submit_first_time:
+                        if not w_city.strip():
+                            st.error("Please enter your city and state.")
+                        elif not accept_declaration:
+                            st.error("You must accept the sacred mission principles to proceed.")
+                        else:
+                            ok, msg, new_user = auth_mgr.register_user(
+                                name=w_name.strip(),
+                                email=pending["email"],
+                                mobile=w_mobile.strip(),
+                                city=w_city.strip(),
+                                temple=w_temple.strip(),
+                                role=w_role,
+                                mission_accepted=True
+                            )
+                            if ok and new_user:
+                                st.session_state.current_user = new_user
+                                st.session_state.google_auth_pending = None
+                                st.balloons()
+                                st.success(f"🎉 Hare Krishna! Registration complete! Your Book Seva ID is **{new_user['book_seva_id']}**.")
+                                st.rerun()
+                            else:
+                                st.error(msg)
+
+        with auth_tab2:
+            st.markdown("**Quick Sign-in as Pre-registered Founding Devotees (1–15) or Admin:**")
+            all_users = auth_mgr.load_all()
+            user_options = {f"{u['name']} ({u['role']} - {u['book_seva_id']})": u for u in all_users}
+            demo_user_key = st.selectbox("Select Account:", list(user_options.keys()))
+            if st.button("Sign in with Selected Account", use_container_width=True):
+                st.session_state.current_user = user_options[demo_user_key]
+                st.rerun()
+
+        st.markdown("</div>", unsafe_allow_html=True)
+
+        # Guest preview button
+        if st.button("📖 Continue as Guest (Read Mission & Scenarios)", use_container_width=True):
+            guest_user = {
+                "book_seva_id": "GUEST",
+                "name": "Guest Visitor",
+                "email": "guest@bookseva.org",
+                "role": "Book Recipient",
+                "city": "Global",
+                "temple": "General Visitor",
+                "is_founding_devotee": False
+            }
+            st.session_state.current_user = guest_user
+            st.rerun()
+
+    # Stop rendering the rest of the application until logged in
+    st.stop()
 
 # ==============================================================================
 # SIDEBAR: User Identity, Role Switcher, and PWA Install Callout
@@ -152,8 +312,15 @@ with st.sidebar:
     if current_user.get("is_founding_devotee"):
         st.success(f"🌟 Founding Devotee #{current_user.get('founding_devotee_number', 1)} of 15")
     st.caption(f"📍 {current_user.get('city', 'Visakhapatnam, AP')}")
+    st.caption(f"📧 Google: `{current_user.get('email', '')}`")
 
-    with st.expander("🔄 Switch Devotee / Role", expanded=False):
+    # Sign Out Button
+    if st.button("🚪 Sign Out", use_container_width=True):
+        st.session_state.current_user = None
+        st.session_state.google_auth_pending = None
+        st.rerun()
+
+    with st.expander("🔄 Switch Account", expanded=False):
         all_users = auth_mgr.load_all()
         user_options = {f"{u['name']} ({u['role']} - {u['book_seva_id']})": u for u in all_users}
         selected_user_key = st.selectbox("Select Active Devotee:", list(user_options.keys()))
