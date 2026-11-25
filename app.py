@@ -334,7 +334,7 @@ with st.sidebar:
     menu = st.radio(
         "Navigation",
         [
-            "🌟 Mission & Sacred Flow",
+            "🌟 Sacred Mission & Vision",
             "📊 Seva Dashboard",
             "📈 Compounding Calculator",
             "📖 Distribution Register",
@@ -369,9 +369,9 @@ st.markdown("---")
 
 
 # ==============================================================================
-# MODULE 1: MISSION & SACRED FLOW
+# MODULE 1: MISSION & VISION
 # ==============================================================================
-if menu == "🌟 Mission & Sacred Flow":
+if menu == "🌟 Sacred Mission & Vision":
     st.markdown("### 🕊️ The Sacred Vision: A 10-Year Devotional Commitment")
     
     st.markdown("""
@@ -396,27 +396,12 @@ if menu == "🌟 Mission & Sacred Flow":
         st.markdown("<div class='metric-card'><div class='metric-val'>30,540</div><div class='metric-label'>Potential 10-Yr Reach</div></div>", unsafe_allow_html=True)
 
     st.markdown("---")
-    st.markdown("### 🔄 Process Flow: One Book → Two Gifts → Endless Chain")
     
-    st.markdown("""
-    ```mermaid
-    flowchart TD
-        FD["15 Founding Devotees Commit for 10 Years"] --> SP["Each Devotee Sponsors 1 Book Annually"]
-        SP --> BK["Transcendental Book: Bhagavad-gītā or Śrīmad-Bhāgavatam"]
-        BK --> GF["Gift Book Completely FREE to Recipient"]
-        GF --> EX["Explain the 2-Book Voluntary Chain Reaction"]
-        EX --> RD["Recipient Reads, Understands & Benefits"]
-        RD --> DEC{"Is Recipient Inspired & Financially Comfortable?"}
-        
-        DEC -- "Yes! Feeling Inspired" --> SP2["Recipient Voluntarily Sponsors 2 New Books"]
-        DEC -- "Not Yet / Reading" --> NP["No Pressure! Keep & Cherish Book. Follow-up Later"]
-        
-        SP2 --> G2["Gift 2 Books to 2 New Households"]
-        G2 --> REG["Record Both Recipients in Living Chain Register"]
-        REG --> REP["Each New Recipient Becomes a Potential Distributor"]
-        REP --> DEC
-    ```
-    """)
+    # Official Infographic Banner
+    import os
+    if os.path.exists("assets/book_seva_infographic.jpg"):
+        st.image("assets/book_seva_infographic.jpg", use_container_width=True)
+        st.markdown("---")
 
     st.markdown("#### 🌟 The 5 Golden Principles")
     p1, p2 = st.columns(2)
