@@ -156,7 +156,7 @@ if current_user is None:
     </div>
     """, unsafe_allow_html=True)
 
-    col_center1, col_center2, col_center3 = st.columns([1, 2, 1])
+    col_center1, col_center2, col_center3 = st.columns([1, 8, 1])
     
     with col_center2:
         st.markdown("""
